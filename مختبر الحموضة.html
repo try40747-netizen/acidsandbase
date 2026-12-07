@@ -1,0 +1,405 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>مختبر الحموضة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: a lab bench (beaker + live pH readout) beside a worksheet. Only pH indicator colors are saturated. */
+:root{
+  --bg:#eef3f1; --surface:#ffffff; --fg:#10302c; --muted:#58706c; --line:#cfdcd9;
+  --accent:#0f766e; --accent-fg:#ffffff; --ok:#15803d; --bad:#b42318;
+  --soft:#e2ece9; --water:#cfe3ea; --glass:#6b8a86;
+  --font-text:'Tajawal',system-ui,sans-serif; --font-num:'Space Grotesk','Tajawal',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1917; --surface:#13241f; --fg:#e3f0ed; --muted:#97b0ab; --line:#27403a;
+    --accent:#2dd4bf; --accent-fg:#06201c; --ok:#4ade80; --bad:#f87171;
+    --soft:#1a2f2a; --water:#1d3b44; --glass:#7fa39d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1917; --surface:#13241f; --fg:#e3f0ed; --muted:#97b0ab; --line:#27403a;
+  --accent:#2dd4bf; --accent-fg:#06201c; --ok:#4ade80; --bad:#f87171;
+  --soft:#1a2f2a; --water:#1d3b44; --glass:#7fa39d; color-scheme:dark;
+}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--font-text);direction:rtl}
+.app{max-width:960px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-end}
+h1{font-size:clamp(1.7rem,4.5vw,2.3rem);font-weight:800;margin:0;line-height:1.2}
+.sub{margin:4px 0 0;color:var(--muted)}
+.stats{display:flex;gap:22px}
+.stat span{display:block;font-size:.8rem;color:var(--muted)}
+.stat b{font:700 1.45rem var(--font-num);font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{appearance:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:32px;margin-top:24px;align-items:start}
+.bench{background:var(--soft);border-radius:12px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.beaker{width:100%;max-width:200px;height:auto;display:block}
+.liq{transition:fill .35s}
+.readout{display:flex;align-items:baseline;gap:8px;font-family:var(--font-num)}
+.readout .lbl{color:var(--muted);font-weight:500}
+.readout .num{font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:3ch;text-align:center}
+.work{min-width:0}
+.prog{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.9rem;font-weight:500}
+.track{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent)}
+.eyebrow{margin:18px 0 0;color:var(--muted);font-weight:700}
+.subject{font-size:clamp(1.6rem,5vw,2.2rem);font-weight:800;margin:2px 0 16px;line-height:1.3;text-wrap:balance}
+.lead{margin:0 0 4px;max-width:62ch}
+.choices,.adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:480px){.choices{grid-template-columns:minmax(0,1fr)}}
+.choice,.add{display:flex;align-items:center;gap:10px;padding:14px;border:2px solid var(--line);border-radius:10px;background:var(--surface);font:inherit;font-weight:700;font-size:1.1rem;color:var(--fg);cursor:pointer;text-align:start;min-width:0}
+.add{flex-direction:column;align-items:flex-start;gap:2px;font-size:1rem}
+.add small{font-weight:500;color:var(--muted);font-size:.8rem}
+.choice:hover:not(:disabled),.add:hover:not(:disabled){border-color:var(--accent)}
+.choice:disabled,.add:disabled{cursor:default;opacity:.85}
+.choice.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
+.choice.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--surface))}
+.sw{width:18px;height:18px;border-radius:50%;flex:none}
+.btn{appearance:none;border:0;border-radius:8px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:var(--accent-fg)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.scale{margin:30px 0 6px}
+.bar{position:relative;height:14px;border-radius:7px}
+.mark{position:absolute;top:-6px;bottom:-6px;width:8px;margin-left:-4px;border-radius:4px;background:var(--fg);border:2px solid var(--surface);transition:left .25s;box-sizing:border-box}
+.mark.real{background:var(--surface);border:2px solid var(--fg)}
+.zone{position:absolute;top:-5px;bottom:-5px;border:2px solid var(--fg);border-radius:6px;box-sizing:border-box}
+.zone em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;font-style:normal;font-size:.75rem;font-weight:700;white-space:nowrap}
+.ticks{display:flex;justify-content:space-between;margin-top:10px;font:500 .8rem var(--font-num);color:var(--muted);font-variant-numeric:tabular-nums}
+.cap{display:flex;justify-content:space-between;font-size:.85rem;font-weight:700;margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px;margin:8px 0 0}
+.fb{margin-top:16px}
+.fb p{margin:6px 0 12px;max-width:62ch}
+.verdict{font-weight:800;font-size:1.15rem}
+.verdict.ok{color:var(--ok)} .verdict.bad{color:var(--bad)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.meta{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:14px;color:var(--muted);font-size:.9rem}
+.meta b{color:var(--fg);font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.stars{color:var(--accent);letter-spacing:2px}
+.end h2{font-size:clamp(1.6rem,5vw,2.2rem);font-weight:800;margin:4px 0 0}
+.end .big{font-size:3rem;font-weight:700;margin:8px 0 0;line-height:1.1}
+.foot{margin-top:28px;color:var(--muted);font-size:.85rem;max-width:70ch}
+@media (max-width:720px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:20px}
+  .beaker{max-width:150px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="app" dir="rtl" lang="ar">
+  <header class="top">
+    <div>
+      <h1>مختبر الحموضة</h1>
+      <p class="sub">تدرّب على الأحماض والقواعد وقراءة مقياس pH</p>
+    </div>
+    <div class="stats" aria-label="النتيجة">
+      <div class="stat"><span>النقاط</span><b id="sScore">0</b></div>
+      <div class="stat"><span>الأفضل</span><b id="sBest">0</b></div>
+      <div class="stat"><span>السلسلة</span><b id="sStreak">0</b></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="أنماط اللعب">
+    <button class="tab" role="tab" id="tab-classify" data-mode="classify" aria-selected="true">صنّف المواد</button>
+    <button class="tab" role="tab" id="tab-guess" data-mode="guess" aria-selected="false">خمّن pH</button>
+    <button class="tab" role="tab" id="tab-neutralize" data-mode="neutralize" aria-selected="false">عادِل المحلول</button>
+  </nav>
+
+  <main id="stage" role="tabpanel" aria-live="off"></main>
+
+  <p class="foot">قيم pH تقريبية لمواد شائعة، وتختلف قليلاً حسب التركيز والمنتج. في نمط المعادلة يُفترض حمض قوي وقاعدة قوية، تركيز كل منهما 0.1 مول/لتر.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+var stage=document.getElementById('stage');
+
+/* ---------- colors ---------- */
+var STOPS=[[225,29,46],[232,45,38],[239,75,36],[245,130,32],[249,168,37],[246,209,26],[182,211,36],[76,175,80],[31,170,140],[30,136,200],[59,91,214],[91,63,196],[122,53,176],[142,42,156],[106,27,122]];
+function phColor(ph){
+  ph=Math.max(0,Math.min(14,ph));
+  var i=Math.min(13,Math.floor(ph)),t=ph-i,a=STOPS[i],b=STOPS[i+1];
+  return 'rgb('+[0,1,2].map(function(k){return Math.round(a[k]+(b[k]-a[k])*t);}).join(',')+')';
+}
+var GRAD='linear-gradient(to right,'+STOPS.map(function(s,i){return phColor(i)+' '+(i/14*100).toFixed(2)+'%';}).join(',')+')';
+
+/* ---------- data ---------- */
+var LABEL={acid:'حمض',neutral:'متعادل',base:'قاعدة'};
+function classOf(ph){return ph<6.5?'acid':(ph>7.5?'base':'neutral');}
+function fmt(n,d){return n.toFixed(d==null?1:d);}
+var SUBS=[
+  {n:'عصارة المعدة',ph:1.5,f:'يحتوي حمض الهيدروكلوريك، وهو يساعد على هضم الطعام ويقتل كثيراً من الجراثيم.'},
+  {n:'عصير الليمون',ph:2.2,f:'يحتوي حمض الستريك، ولهذا طعمه لاذع.'},
+  {n:'مشروب الكولا',ph:2.5,f:'فيه حمض الفوسفوريك وحمض الكربونيك، والسكر يغطي طعمه الحامض.'},
+  {n:'الخل',ph:2.9,f:'يحتوي حمض الأسيتيك بنسبة نحو 5٪.'},
+  {n:'عصير البرتقال',ph:3.5,f:'حموضته من حمض الستريك وحمض الأسكوربيك (فيتامين C).'},
+  {n:'الطماطم',ph:4.3,f:'حمضية خفيفة بسبب حمض الستريك وحمض الماليك.'},
+  {n:'القهوة السوداء',ph:5.0,f:'حمضية خفيفة، وهي أقرب إلى منتصف المقياس من الليمون.'},
+  {n:'الماء النقي',ph:7.0,f:'عند 25°م يتساوى تركيز أيونات H⁺ مع أيونات OH⁻.'},
+  {n:'محلول ملح الطعام',ph:7.0,f:'ملح NaCl ينتج من حمض قوي وقاعدة قوية، فلا يغيّر pH الماء.'},
+  {n:'محلول السكر',ph:7.0,f:'السكر مركّب جزيئي لا يتأين في الماء، فيبقى المحلول متعادلاً.'},
+  {n:'ماء البحر',ph:8.1,f:'قاعدي خفيف بسبب أيونات الكربونات والبيكربونات الذائبة فيه.'},
+  {n:'صودا الخبز',ph:8.3,f:'بيكربونات الصوديوم قاعدة ضعيفة، تعادل الأحماض الخفيفة.'},
+  {n:'معجون الأسنان',ph:8.5,f:'قاعدي خفيف ليعادل الأحماض التي تنتجها بكتيريا الفم.'},
+  {n:'الصابون',ph:10,f:'الصابون قاعدي، ولهذا يعطي ملمساً زلقاً.'},
+  {n:'حليب المغنيسيا',ph:10.5,f:'هيدروكسيد المغنيسيوم يعادل حموضة المعدة الزائدة.'},
+  {n:'منظّف الأمونيا',ph:11.5,f:'الأمونيا قاعدة تذيب الدهون. لا تخلطها أبداً بالمبيّض.'},
+  {n:'المبيّض (الكلور)',ph:12.5,f:'قاعدي قوي، يتلف الجلد والأقمشة الملونة.'},
+  {n:'منظّف المجاري',ph:14,f:'يحتوي هيدروكسيد الصوديوم المركّز، وهو قاعدة قوية وخطرة على الجلد.'}
+];
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ---------- state ---------- */
+var TOTAL={classify:10,guess:8,neutralize:5};
+var NAMES={classify:'صنّف المواد',guess:'خمّن pH',neutralize:'عادِل المحلول'};
+var game=null;
+function getBest(m){try{return +localStorage.getItem('acidlab-best-'+m)||0;}catch(e){return 0;}}
+function setBest(m,v){try{localStorage.setItem('acidlab-best-'+m,String(v));}catch(e){}}
+function stats(){
+  if(!game) return;
+  document.getElementById('sScore').textContent=game.score;
+  document.getElementById('sBest').textContent=Math.max(getBest(game.mode),0);
+  document.getElementById('sStreak').textContent=game.streak;
+}
+
+/* ---------- building blocks ---------- */
+function beaker(o){
+  var lvl=Math.max(0,Math.min(1,o.level==null?0.6:o.level)),top=214-lvl*180;
+  var fill=o.clear?'var(--water)':phColor(o.ph);
+  var ticks='';[60,100,140,180].forEach(function(y){ticks+='<path d="M44 '+y+' H62" stroke="var(--glass)" stroke-width="2" opacity=".6"/>';});
+  return '<svg class="beaker" viewBox="0 0 200 240" role="img" aria-label="كأس مخبري">'+
+    '<defs><clipPath id="bkclip"><path d="M44 24 V198 Q44 216 62 216 H138 Q156 216 156 198 V24 Z"/></clipPath></defs>'+
+    '<g clip-path="url(#bkclip)"><rect id="bkliq" class="liq" x="40" y="'+top+'" width="120" height="'+(240-top)+'" style="fill:'+fill+'"/></g>'+
+    ticks+
+    '<path d="M44 24 V198 Q44 216 62 216 H138 Q156 216 156 198 V24" fill="none" stroke="var(--glass)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<path d="M36 24 H164" stroke="var(--glass)" stroke-width="4" stroke-linecap="round"/>'+
+    (o.clear?'<text x="100" y="132" text-anchor="middle" font-size="46" fill="var(--muted)">؟</text>':'')+
+    '</svg>';
+}
+function setLiquid(ph,level){
+  var el=document.getElementById('bkliq');if(!el) return;
+  var top=214-Math.max(0,Math.min(1,level))*180;
+  el.setAttribute('y',top);el.setAttribute('height',240-top);el.style.fill=phColor(ph);
+  var q=document.getElementById('bk-q');if(q) q.remove();
+}
+function scaleBar(marks,zone){
+  var h='<div class="scale" dir="ltr"><div class="bar" style="background:'+GRAD+'">';
+  if(zone) h+='<span class="zone" style="left:'+(zone[0]/14*100)+'%;width:'+((zone[1]-zone[0])/14*100)+'%"><em>المنطقة المطلوبة</em></span>';
+  marks.forEach(function(m){h+='<span class="mark '+m.cls+'" id="'+m.id+'" style="left:'+(m.ph/14*100)+'%"></span>';});
+  h+='</div><div class="ticks">';
+  for(var i=0;i<=14;i+=2) h+='<span>'+i+'</span>';
+  h+='</div><div class="cap"><span>حمضي</span><span>متعادل</span><span>قاعدي</span></div></div>';
+  return h;
+}
+function moveMark(id,ph){var el=document.getElementById(id);if(el) el.style.left=(Math.max(0,Math.min(14,ph))/14*100)+'%';}
+function addMark(id,cls,ph){
+  var bar=stage.querySelector('.bar');if(!bar) return;
+  var s=document.createElement('span');s.className='mark '+cls;s.id=id;s.style.left=(ph/14*100)+'%';bar.appendChild(s);
+}
+function setReadout(txt){document.getElementById('phval').textContent=txt;}
+function progress(g){
+  return '<div class="prog"><span>'+g.label+' '+(g.i+1)+' من '+g.total+'</span><div class="track"><i style="width:'+(g.i/g.total*100)+'%"></i></div></div>';
+}
+function layout(beakerHtml,readout,work){
+  stage.innerHTML='<div class="layout"><div class="bench">'+beakerHtml+
+    '<div class="readout" dir="ltr"><span class="lbl">pH</span><span class="num" id="phval">'+readout+'</span></div></div>'+
+    '<div class="work">'+work+'</div></div>';
+}
+function choiceBtn(v,ph){
+  return '<button class="choice" data-act="pick" data-v="'+v+'"><i class="sw" style="background:'+phColor(ph)+'"></i>'+LABEL[v]+'</button>';
+}
+var RULE='تذكّر: أقل من 7 حمض، و7 تقريباً متعادل، وأكثر من 7 قاعدة.';
+
+/* ---------- game setup ---------- */
+function newGame(m){
+  game={mode:m,i:0,score:0,streak:0,correct:0,stars:0,errSum:0,answered:false,total:TOTAL[m],label:'السؤال',items:null,r:null};
+  if(m==='classify') game.items=shuffle(SUBS).slice(0,TOTAL.classify);
+  if(m==='guess') game.items=shuffle(SUBS).slice(0,TOTAL.guess);
+  if(m==='neutralize'){
+    game.label='المحلول';
+    var first=Math.random()<0.5;
+    game.items=[];
+    for(var k=0;k<TOTAL.neutralize;k++) game.items.push({m:30+Math.floor(Math.random()*571),acid:(k%2===0)?first:!first});
+  }
+  stats();view();
+}
+function view(){
+  game.answered=false;
+  if(game.i>=game.total) return viewEnd();
+  if(game.mode==='classify') viewClassify();
+  else if(game.mode==='guess') viewGuess();
+  else viewNeutral();
+  stats();
+}
+
+/* ---------- mode 1: classify ---------- */
+function viewClassify(){
+  var g=game,s=g.items[g.i];
+  layout(beaker({clear:true,level:0.6}),'—',
+    progress(g)+
+    '<p class="eyebrow">ما نوع هذه المادة؟</p>'+
+    '<h2 class="subject">'+s.n+'</h2>'+
+    '<div class="choices">'+choiceBtn('acid',2)+choiceBtn('neutral',7)+choiceBtn('base',12)+'</div>'+
+    scaleBar([])+
+    '<div class="fb" id="fb" aria-live="polite"></div>');
+}
+function pickClassify(v){
+  var g=game;if(g.answered) return;g.answered=true;
+  var s=g.items[g.i],right=classOf(s.ph),ok=(v===right),pts=0;
+  if(ok){g.correct++;g.streak++;pts=10+Math.min(g.streak-1,5)*2;}else{g.streak=0;}
+  g.score+=pts;
+  setLiquid(s.ph,0.6);setReadout(fmt(s.ph));addMark('mk-real','real',s.ph);
+  stage.querySelectorAll('.choice').forEach(function(b){
+    b.disabled=true;
+    if(b.dataset.v===right) b.classList.add('right');
+    else if(b.dataset.v===v) b.classList.add('wrong');
+  });
+  var last=(g.i+1>=g.total);
+  document.getElementById('fb').innerHTML=
+    '<p class="verdict '+(ok?'ok':'bad')+'">'+(ok?'إجابة صحيحة +'+pts:'ليست صحيحة')+'</p>'+
+    '<p>'+s.n+': pH ≈ <span class="num">'+fmt(s.ph)+'</span>، أي أنه '+LABEL[right]+'. '+s.f+(ok?'':' '+RULE)+'</p>'+
+    '<button class="btn" data-act="next">'+(last?'عرض النتيجة':'التالي')+'</button>';
+  stats();
+}
+
+/* ---------- mode 2: guess ---------- */
+function viewGuess(){
+  var g=game,s=g.items[g.i];
+  g.guess=7;
+  layout(beaker({ph:7,level:0.6}),'7.0',
+    progress(g)+
+    '<p class="eyebrow">قدّر قيمة pH لهذه المادة</p>'+
+    '<h2 class="subject">'+s.n+'</h2>'+
+    '<div dir="ltr"><input id="sl" type="range" min="0" max="14" step="0.1" value="7" aria-label="قيمة pH المخمّنة"></div>'+
+    scaleBar([{id:'mk-guess',ph:7,cls:'guess'}])+
+    '<div class="row"><button class="btn" id="lock" data-act="lock">ثبّت التخمين</button></div>'+
+    '<div class="fb" id="fb" aria-live="polite"></div>');
+}
+function onSlide(v){
+  if(game.mode!=='guess'||game.answered) return;
+  game.guess=v;moveMark('mk-guess',v);setLiquid(v,0.6);setReadout(fmt(v));
+}
+function lockGuess(){
+  var g=game;if(g.answered) return;g.answered=true;
+  var s=g.items[g.i],diff=Math.abs(g.guess-s.ph),pts=Math.max(0,Math.round(10-diff*2.5));
+  g.score+=pts;g.errSum+=diff;
+  if(diff<=1) g.streak++;else g.streak=0;
+  document.getElementById('sl').disabled=true;document.getElementById('lock').disabled=true;
+  addMark('mk-real','real',s.ph);setLiquid(s.ph,0.6);setReadout(fmt(s.ph));
+  var word=diff<=0.5?'تخمين ممتاز':(diff<=1.5?'قريب جداً':(diff<=3?'قريب':'بعيد قليلاً'));
+  var cls=classOf(s.ph),last=(g.i+1>=g.total);
+  document.getElementById('fb').innerHTML=
+    '<p class="verdict '+(diff<=1.5?'ok':'bad')+'">'+word+' +'+pts+'</p>'+
+    '<p>القيمة التقريبية <span class="num">'+fmt(s.ph)+'</span>، وتخمينك <span class="num">'+fmt(g.guess)+'</span>. المادة '+(cls==='base'?'قاعدية':(cls==='acid'?'حمضية':'متعادلة'))+'. '+s.f+'</p>'+
+    '<button class="btn" data-act="next">'+(last?'عرض النتيجة':'التالي')+'</button>';
+  stats();
+}
+
+/* ---------- mode 3: neutralize ---------- */
+function phOf(net,added){
+  var V=(100+added/100)/1000,x=net*1e-6/V,h=(x+Math.sqrt(x*x+4e-14))/2;
+  return -Math.log10(h);
+}
+function par(m){return Math.floor(m/100)+Math.floor((m%100)/10)+(m%10);}
+function viewNeutral(){
+  var g=game,it=g.items[g.i];
+  g.r={m:it.m,acid:it.acid,net:it.acid?it.m:-it.m,added:0,hist:[],clicks:0,done:false};
+  var ph=phOf(g.r.net,0),reag=it.acid?'قاعدة NaOH':'حمض HCl';
+  layout(beaker({ph:ph,level:0.55}),fmt(ph,2),
+    progress(g)+
+    '<p class="eyebrow">'+(it.acid?'محلول حمضي':'محلول قاعدي')+' حجمه 100 مل</p>'+
+    '<h2 class="subject">أوصِل pH إلى المنطقة الخضراء</h2>'+
+    '<p class="lead">أضف '+reag+' (تركيزه 0.1 مول/لتر) بكميات متدرجة. ابدأ بالقطرة الكبيرة، وإذا تجاوزت الهدف فتراجع واستعمل قطرة أصغر.</p>'+
+    scaleBar([{id:'mk-main',ph:ph,cls:'guess'}],[5,9])+
+    '<div class="adds">'+
+      '<button class="add" data-act="step" data-s="100">+1 مل<small>قطرة كبيرة</small></button>'+
+      '<button class="add" data-act="step" data-s="10">+0.1 مل<small>قطرة متوسطة</small></button>'+
+      '<button class="add" data-act="step" data-s="1">+0.01 مل<small>قطرة دقيقة</small></button>'+
+    '</div>'+
+    '<div class="row"><button class="btn ghost" data-act="undo" id="undo" disabled>تراجع عن آخر إضافة</button></div>'+
+    '<div class="meta"><span>الخطوات <b id="mClicks">0</b></span><span>المضاف <b id="mAdded">0</b> مل</span></div>'+
+    '<div class="fb" id="fb" aria-live="polite"></div>');
+}
+function refreshNeutral(){
+  var g=game,r=g.r,ph=phOf(r.net,r.added);
+  var level=0.55+Math.min(0.4,(r.added/100)/50*0.4);
+  setLiquid(ph,level);setReadout(fmt(ph,2));moveMark('mk-main',ph);
+  document.getElementById('mClicks').textContent=r.clicks;
+  document.getElementById('mAdded').textContent=fmt(r.added/100,2);
+  document.getElementById('undo').disabled=(r.hist.length===0)||r.done;
+  if(ph>=4.99&&ph<=9.01) winNeutral(ph);
+}
+function stepNeutral(size){
+  var r=game.r;if(r.done) return;
+  var d=r.acid?-size:size;
+  r.net+=d;r.added+=size;r.hist.push({d:d,s:size});r.clicks++;
+  refreshNeutral();
+}
+function undoNeutral(){
+  var r=game.r;if(r.done||!r.hist.length) return;
+  var h=r.hist.pop();r.net-=h.d;r.added-=h.s;r.clicks++;
+  refreshNeutral();
+}
+function winNeutral(ph){
+  var g=game,r=g.r;r.done=true;g.answered=true;
+  var p=par(r.m),extra=r.clicks-p,stars=extra<=7?3:(extra<=14?2:1);
+  g.stars+=stars;g.score+=stars*10;
+  if(stars>=2) g.streak++;else g.streak=0;
+  stage.querySelectorAll('.add').forEach(function(b){b.disabled=true;});
+  document.getElementById('undo').disabled=true;
+  var last=(g.i+1>=g.total);
+  document.getElementById('fb').innerHTML=
+    '<p class="verdict ok">تمت المعادلة <span class="stars" aria-label="'+stars+' نجوم">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</span></p>'+
+    '<p>وصل pH إلى <span class="num">'+fmt(ph,2)+'</span> بعد '+r.clicks+' خطوة (الحد الأمثل '+p+'). التفاعل <bdi dir="ltr">H⁺ + OH⁻ → H₂O</bdi> يحوّل الأيونات الزائدة إلى ماء، فيقترب المحلول من التعادل.</p>'+
+    '<button class="btn" data-act="next">'+(last?'عرض النتيجة':'المحلول التالي')+'</button>';
+  stats();
+}
+
+/* ---------- end screen ---------- */
+function viewEnd(){
+  var g=game,m=g.mode,pct,detail;
+  if(m==='classify'){pct=g.correct/g.total;detail=g.correct+' إجابات صحيحة من '+g.total;}
+  else if(m==='guess'){pct=g.score/(g.total*10);detail='متوسط الخطأ '+fmt(g.errSum/g.total)+' وحدة pH';}
+  else{pct=g.stars/(g.total*3);detail=g.stars+' نجوم من '+(g.total*3);}
+  var best=getBest(m),nb=g.score>best;
+  if(nb){setBest(m,g.score);best=g.score;}
+  var rating=pct>=0.9?'كيميائي بارع':(pct>=0.7?'مساعد مختبر متمكن':(pct>=0.4?'طالب مجتهد':'جرّب جولة أخرى'));
+  var others=Object.keys(NAMES).filter(function(k){return k!==m;}).map(function(k){
+    return '<button class="btn ghost" data-act="mode" data-v="'+k+'">'+NAMES[k]+'</button>';
+  }).join('');
+  layout(beaker({ph:7,level:0.6}),fmt(7),
+    '<div class="end"><p class="eyebrow">انتهت الجولة</p><h2>'+rating+'</h2>'+
+    '<p class="big num">'+g.score+'</p><p>'+detail+'. '+(nb?'رقم قياسي جديد.':'أفضل نتيجة لك '+best+'.')+'</p>'+
+    '<div class="row"><button class="btn" data-act="again">العب مجدداً</button>'+others+'</div></div>');
+  stats();
+}
+
+/* ---------- events ---------- */
+stage.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t||t.disabled) return;
+  var a=t.dataset.act;
+  if(a==='pick') pickClassify(t.dataset.v);
+  else if(a==='lock') lockGuess();
+  else if(a==='step') stepNeutral(+t.dataset.s);
+  else if(a==='undo') undoNeutral();
+  else if(a==='next'){game.i++;view();}
+  else if(a==='again') newGame(game.mode);
+  else if(a==='mode') selectMode(t.dataset.v);
+});
+stage.addEventListener('input',function(e){if(e.target.id==='sl') onSlide(+e.target.value);});
+function selectMode(m){
+  document.querySelectorAll('.tab').forEach(function(b){b.setAttribute('aria-selected',b.dataset.mode===m?'true':'false');});
+  newGame(m);
+}
+document.querySelector('.tabs').addEventListener('click',function(e){
+  var b=e.target.closest('.tab');if(b) selectMode(b.dataset.mode);
+});
+selectMode('classify');
+})();
+</script>
+
+</body></html>
